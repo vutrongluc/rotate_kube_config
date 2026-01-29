@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: capi-tokenizer
+  namespace: default
+---
+# Role để đọc secret kubeconfig trong namespace chứa Cluster
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-tokenizer-read-kubeconfig
+  namespace: default # đổi sang CLUSTER_NAMESPACE nếu khác
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["mycluster-kubeconfig"] # hoặc bỏ field này để cho phép đọc tất cả secrets (ít an toàn hơn)
+    verbs: ["get", "list", "watch"]
+---
+# RoleBinding đọc kubeconfig
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-tokenizer-read-kubeconfig
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: capi-tokenizer
+    namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-tokenizer-read-kubeconfig
+---
+# Role để tạo/ghi secret output
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: capi-tokenizer-write-output
+  namespace: default # đổi sang OUTPUT_SECRET_NAMESPACE nếu khác
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+# RoleBinding ghi output
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: capi-tokenizer-write-output
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: capi-tokenizer
+    namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: capi-tokenizer-write-output

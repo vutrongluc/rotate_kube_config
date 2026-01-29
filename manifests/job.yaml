@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: capi-tokenizer-mycluster-2
+  namespace: default
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: capi-tokenizer
+      containers:
+        - name: runner
+          image: kind/create-kube-config:v1.0.0
+          env:
+            - name: CLUSTER_NAME
+              value: "capi-quickstart"            # tên Cluster (docker cluster) của CAPD
+            - name: CLUSTER_NAMESPACE
+              value: "default"              # namespace chứa object Cluster + Secret mycluster-kubeconfig
+            - name: OUTPUT_SECRET_NAMESPACE
+              value: "default"              # nơi lưu kubeconfig tokenized
+            - name: OUTPUT_SECRET_NAME
+              value: "capi-quickstart-sa-kubeconfig"
+            - name: SA_NAME
+              value: "capi-admin"           # tên serviceaccount sẽ tạo trên workload
+            - name: SA_NAMESPACE
+              value: "kube-system"
+            - name: CLEANUP_OLD
+              value: "true"                 # xóa token/SA/CRB/Secret cũ do job tạo
